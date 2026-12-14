@@ -44,14 +44,14 @@ pub fn is_poe2_window_title(title: &str) -> bool {
 #[cfg(windows)]
 pub fn query_poe_window_state() -> PoeWindowState {
     use windows::core::PWSTR;
-    use windows::Win32::Foundation::{CloseHandle, HWND, MAX_PATH, POINT, RECT};
+    use windows::Win32::Foundation::{CloseHandle, MAX_PATH, POINT, RECT};
     use windows::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
         PROCESS_QUERY_LIMITED_INFORMATION,
     };
+    use windows::Win32::Graphics::Gdi::ClientToScreen;
     use windows::Win32::UI::WindowsAndMessaging::{
-        ClientToScreen, FindWindowW, GetClientRect, GetForegroundWindow, GetWindowTextW,
-        GetWindowThreadProcessId,
+        FindWindowW, GetClientRect, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId,
     };
 
     unsafe {
@@ -62,11 +62,12 @@ pub fn query_poe_window_state() -> PoeWindowState {
 
         // Fallback: check if a PoE 2 window exists in background
         let title_wide: Vec<u16> = "Path of Exile 2\0".encode_utf16().collect();
-        let found: HWND = FindWindowW(None, windows::core::PCWSTR(title_wide.as_ptr()));
-        if found.0 != std::ptr::null_mut() {
-            if let Some(mut state) = inspect_hwnd(found, false) {
-                state.focused = found == fg_hwnd;
-                return state;
+        if let Ok(found) = FindWindowW(None, windows::core::PCWSTR(title_wide.as_ptr())) {
+            if !found.0.is_null() {
+                if let Some(mut state) = inspect_hwnd(found, false) {
+                    state.focused = found == fg_hwnd;
+                    return state;
+                }
             }
         }
     }

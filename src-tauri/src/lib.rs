@@ -457,9 +457,8 @@ fn spawn_capture_loop(app: AppHandle, shared: SharedState) {
 
         let (hud_enabled, locked, hide_in_hideout, client_path, strip_cfg, active_profile, buff_db) = {
             let mut guard = shared.lock().unwrap();
-            let client_log = guard
-                .client_log_watcher
-                .poll(guard.config.client_txt_path.as_deref());
+            let client_txt_path = guard.config.client_txt_path.clone();
+            let client_log = guard.client_log_watcher.poll(client_txt_path.as_deref());
             let _ = client_log;
             let active_id = guard.config.active_profile_id.clone();
             let profile = active_id
